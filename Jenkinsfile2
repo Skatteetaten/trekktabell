@@ -24,7 +24,8 @@ def overrides = [
     [branch: '2024', versionHint: '2024', strict: true],
     [branch: '2025', versionHint: '2025', strict: true],
     [branch: '2026', versionHint: '2026', strict: true],
-    [branch: 'master', versionHint: '2026', strict: true]
+    [branch: '2027', versionHint: '2027', strict: true],
+    [branch: 'master', versionHint: '2027', strict: true]
   ]
 ]
 
