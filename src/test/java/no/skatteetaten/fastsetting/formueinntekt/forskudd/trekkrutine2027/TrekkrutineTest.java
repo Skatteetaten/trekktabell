@@ -1,9 +1,8 @@
-package no.skatteetaten.fastsetting.formueinntekt.forskudd.trekkrutine2026;
+package no.skatteetaten.fastsetting.formueinntekt.forskudd.trekkrutine2027;
 
 import static org.junit.Assert.assertEquals;
 import static org.junit.Assert.assertTrue;
 
-import java.io.File;
 import java.io.FileWriter;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -35,7 +34,7 @@ public class TrekkrutineTest {
     public void skal_ikke_ha_trygdeavgift() {
         for (Tabellnummer tabellnummer : Tabellnummer.values()) {
             for (double inntekt = 10d; inntekt < 1000000L; inntekt += 16666) {
-                if (tabellnummer.ikkeTrygdeavgift()) {
+                if (tabellnummer.trygdeavgiftsplikt() == Trygdeavgiftsplikt.INGEN) {
                     long trygdeavgift = Skatteberegning.beregnTrygdeavgift(tabellnummer, inntekt);
                     assertEquals(0L, trygdeavgift);
                 }
@@ -44,25 +43,12 @@ public class TrekkrutineTest {
     }
 
     @Test
-    public void kontrollerBeregningAvLavGrenseTrygdeavgift() {
-        long grenseTrygdeavgiftLavSats = Konstanter.beregnLavGrenseTrygdeavgift();
-        assertEquals(125188L, grenseTrygdeavgiftLavSats);
-    }
-
-    @Test
-    public void kontrollerBeregningAvHoyGrenseTrygdeavgift() {
-        long grenseTrygdeavgiftHoySats = Konstanter.beregnHoyGrenseTrygdeavgift();
-        assertEquals(143175L, grenseTrygdeavgiftHoySats);
-    }
-
-    @Test
     public void kontrollerHeleTabellenAlle() {
         for (Tabellnummer tabellnummer : Tabellnummer.values()) {
             for (Periode periode : Periode.values()) {
-                HeleTabellen heleTabellen = Trekkrutine
-                    .beregnHeleTabellen(tabellnummer, periode);
-                assertTrue(heleTabellen.alleTrekk.size() > 100);
-                assertTrue(heleTabellen.overskytendeProsent.doubleValue() > 30);
+                HeleTabellen heleTabellen = Trekkrutine.beregnHeleTabellen(tabellnummer, periode);
+                assertTrue(heleTabellen.alleTrekk().size() > 100);
+                assertTrue(heleTabellen.overskytendeProsent().doubleValue() > 30);
             }
         }
     }
@@ -72,7 +58,7 @@ public class TrekkrutineTest {
         for (Tabellnummer tabellnummer : Tabellnummer.values()) {
             for (Periode periode : Periode.values()) {
                 HeleTabellen heleTabellen = Trekkrutine.beregnHeleTabellen(tabellnummer, periode);
-                final long antallMed0 = heleTabellen.alleTrekk.values().stream().filter(trekk -> trekk == 0).count();
+                final long antallMed0 = heleTabellen.alleTrekk().values().stream().filter(trekk -> trekk == 0).count();
                 assertTrue(antallMed0 < 2);
             }
         }
@@ -82,7 +68,7 @@ public class TrekkrutineTest {
     public void merFradragGirSnillereTrekkTest() {
         Tabellnummer forrigeTabellnummer = null;
         for (Tabellnummer tabellnummer : Tabellnummer.values()) {
-            if (tabellnummer.name().startsWith("TABELL_8") && tabellnummer.tabelltype.equals(Tabelltype.VANLIG)) {
+            if (tabellnummer.name().startsWith("TABELL_8")) {
                 if (forrigeTabellnummer != null) {
                     long trekk1 = Trekkrutine.beregnTabelltrekk(forrigeTabellnummer, Periode.PERIODE_1_MAANED, 80000);
                     long trekk2 = Trekkrutine.beregnTabelltrekk(tabellnummer, Periode.PERIODE_1_MAANED, 80000);
@@ -97,7 +83,7 @@ public class TrekkrutineTest {
     public void merTilleggGirMerTrekkTest() {
         Tabellnummer forrigeTabellnummer = null;
         for (Tabellnummer tabellnummer : Tabellnummer.values()) {
-            if (tabellnummer.name().startsWith("TABELL_9") && tabellnummer.tabelltype.equals(Tabelltype.VANLIG)) {
+            if (tabellnummer.name().startsWith("TABELL_9")) {
                 if (forrigeTabellnummer != null) {
                     long trekk1 = Trekkrutine.beregnTabelltrekk(forrigeTabellnummer, Periode.PERIODE_1_MAANED, 80000);
                     long trekk2 = Trekkrutine.beregnTabelltrekk(tabellnummer, Periode.PERIODE_1_MAANED, 80000);
@@ -120,7 +106,7 @@ public class TrekkrutineTest {
     @Test
     @Ignore
     public void trekktabellerTilManuellKontroll() throws Exception {
-        FileWriter fw = new FileWriter(new File("alleTabellerFraJava.txt"));
+        FileWriter fw = new FileWriter("alleTabellerFraJava.txt");
 
         for (Tabellnummer tabellnr : Tabellnummer.values()) {
             for (Periode periode : Periode.values()) {
@@ -128,7 +114,7 @@ public class TrekkrutineTest {
                 HeleTabellen heleTabellen = Trekkrutine.beregnHeleTabellen(tabellnr, periode);
 
                 fw.write("TABELLNR: " + tabellnr.name() + " - PERIODE: " + periode.name() + "\n");
-                Map<Long, Long> alleTrekk = heleTabellen.alleTrekk;
+                Map<Long, Long> alleTrekk = heleTabellen.alleTrekk();
 
                 for (Long grl : alleTrekk.keySet()) {
                     Long trekk = alleTrekk.get(grl);
@@ -146,7 +132,7 @@ public class TrekkrutineTest {
     @Test
     @Ignore
     public void trekktabellerTilFilPaaGammeltFormat() throws Exception {
-        FileWriter fw = new FileWriter(new File("trekkTabellerPaaGammeltFormat.txt"));
+        FileWriter fw = new FileWriter("trekkTabellerPaaGammeltFormat.txt");
         int teller = 0;
 
         for (Tabellnummer tabellnr : Tabellnummer.values()) {
@@ -155,7 +141,7 @@ public class TrekkrutineTest {
                 HeleTabellen heleTabellen = Trekkrutine.beregnHeleTabellen(tabellnr, periode);
                 char per = finnPeriode(periode);
 
-                Map<Long, Long> alleTrekk = heleTabellen.alleTrekk;
+                Map<Long, Long> alleTrekk = heleTabellen.alleTrekk();
 
                 for (Long grl : alleTrekk.keySet()) {
                     Long trekk = alleTrekk.get(grl);
@@ -172,10 +158,11 @@ public class TrekkrutineTest {
         System.out.println("Skrevet til fil : " + teller);
     }
 
+
     @Test
     @Ignore
     public void trekktabellerTilSkatteetatenNo() throws Exception {
-        FileWriter fw = new FileWriter(new File("alleTabelleneIEnFilTilSkatteetatenNo.txt"));
+        FileWriter fw = new FileWriter("alleTabelleneIEnFilTilSkatteetatenNo.txt");
         int teller = 0;
 
         for (Tabellnummer tabellnr : Tabellnummer.values()) {
@@ -185,7 +172,7 @@ public class TrekkrutineTest {
                         HeleTabellen heleTabellen = Trekkrutine.beregnHeleTabellen(tabellnr, periode);
                         char per = finnPeriode(periode);
 
-                        Map<Long, Long> alleTrekk = heleTabellen.alleTrekk;
+                        Map<Long, Long> alleTrekk = heleTabellen.alleTrekk();
 
                         for (Long grl : alleTrekk.keySet()) {
                             Long trekk = alleTrekk.get(grl);
@@ -204,37 +191,43 @@ public class TrekkrutineTest {
         System.out.println("Skrevet til fil : " + teller);
     }
 
+    @Test
+    public void sjekkDagstabellerVsUkestabeller() {
+        TrekkrutineImpl trekkrutine = new TrekkrutineImpl(
+            new FeriepengeInnstillinger(Ukedager.maaneder(1).ukedager(), 0.102),
+            false
+        );
+
+        Tabellnummer tabell = Tabellnummer.TABELL_8000;
+        long trekk1 = trekkrutine.beregnTabelltrekk(tabell, Periode.PERIODE_1_DAG, 5000);
+        long trekk2 = trekkrutine.beregnTabelltrekk(tabell, Periode.PERIODE_2_DAGER, 5000 * 2);
+        long trekk3 = trekkrutine.beregnTabelltrekk(tabell, Periode.PERIODE_3_DAGER, 5000 * 3);
+        long trekk4 = trekkrutine.beregnTabelltrekk(tabell, Periode.PERIODE_4_DAGER, 5000 * 4);
+        long trekk5 = trekkrutine.beregnTabelltrekk(tabell, Periode.PERIODE_1_UKE, 5000 * 5);
+
+        assertTrue(Math.abs(trekk1 - trekk2/2.0) <= 1);
+        assertTrue(Math.abs(trekk1 - trekk3/3.0) <= 1);
+        assertTrue(Math.abs(trekk1 - trekk4/4.0) <= 1);
+        assertTrue(Math.abs(trekk1 - trekk5/5.0) <= 1);
+    }
+
     private char finnPeriode(Periode periode) {
-        switch (periode) {
-        case PERIODE_1_MAANED:
-            return '1';
-        case PERIODE_14_DAGER:
-            return '2';
-        case PERIODE_1_UKE:
-            return '3';
-        case PERIODE_4_DAGER:
-            return '4';
-        case PERIODE_3_DAGER:
-            return '5';
-        case PERIODE_2_DAGER:
-            return '6';
-        case PERIODE_1_DAG:
-            return '7';
-        }
-        throw new IllegalStateException("Ugyldig periode !");
+        return switch (periode) {
+            case PERIODE_1_MAANED -> '1';
+            case PERIODE_14_DAGER -> '2';
+            case PERIODE_1_UKE -> '3';
+            case PERIODE_4_DAGER -> '4';
+            case PERIODE_3_DAGER -> '5';
+            case PERIODE_2_DAGER -> '6';
+            case PERIODE_1_DAG -> '7';
+        };
     }
 
     private boolean aktuellTabell(Tabellnummer tabellnummer) {
-        String tabellnavn = tabellnummer.name();
-        if (tabellnavn.startsWith("TABELL_72") || tabellnavn.startsWith("TABELL_02") || tabellnavn.startsWith("TABELL_64") ||
-            tabellnavn.startsWith("TABELL_66") || tabellnavn.startsWith("TABELL_68") || tabellnavn.startsWith("TABELL_74") ||
-            tabellnavn.startsWith("TABELL_76") || tabellnavn.startsWith("TABELL_78") ) {
-            return false;
-        }
         return true;
     }
     private boolean aktuellPeriode(Tabellnummer tabellnummer, Periode periode) {
-        if (tabellnummer.tabelltype == Tabelltype.SJØ) {
+        if (tabellnummer.sjoemannsfradrag()) {
             return periode == Periode.PERIODE_1_MAANED || periode == Periode.PERIODE_14_DAGER ||
                 periode == Periode.PERIODE_1_UKE;
         }
